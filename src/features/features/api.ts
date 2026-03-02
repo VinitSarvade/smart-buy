@@ -21,7 +21,7 @@ export const featuresSchema = z.object({
 type FeaturesWithFlag = z.infer<typeof featuresSchema>;
 export type Features = Omit<FeaturesWithFlag, "isProduct">;
 
-const MODEL = gateway("google/gemini-2.0-flash");
+const MODEL = gateway("google/gemini-3.1-flash-lite");
 
 async function fetchFeaturesUncached(productURL: string): Promise<Features> {
   const content = await getScrapedContent(productURL);

@@ -18,7 +18,7 @@ export const prosConsSchema = z.object({
 type ProsConsWithFlag = z.infer<typeof prosConsSchema>;
 export type ProsCons = Omit<ProsConsWithFlag, "isProduct">;
 
-const MODEL = gateway("google/gemini-2.0-flash");
+const MODEL = gateway("google/gemini-3.1-flash-lite");
 
 function validateProsCons(prosCons: ProsConsWithFlag): ProsConsWithFlag {
   // Simple validation - just check for basic quality

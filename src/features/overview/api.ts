@@ -31,7 +31,7 @@ export const overviewSchema = z.object({
 type OverviewWithFlag = z.infer<typeof overviewSchema>;
 export type Overview = Omit<OverviewWithFlag, "isProduct">;
 
-const MODEL = gateway("google/gemini-2.0-flash");
+const MODEL = gateway("google/gemini-3.1-flash-lite");
 
 async function fetchOverviewUncached(productURL: string): Promise<Overview> {
   const content = await getScrapedContent(productURL);

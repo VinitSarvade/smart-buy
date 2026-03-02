@@ -25,7 +25,7 @@ export const basicInfoSchema = z.object({
 type BasicInfoWithFlag = z.infer<typeof basicInfoSchema>;
 export type BasicInfo = Omit<BasicInfoWithFlag, "isProduct">;
 
-const MODEL = gateway("google/gemini-2.0-flash");
+const MODEL = gateway("google/gemini-3.1-flash-lite");
 
 async function fetchBasicInfoUncached(productURL: string): Promise<BasicInfo> {
   const content = await getScrapedContent(productURL);

@@ -45,7 +45,7 @@ export const reviewsSchema = z.object({
 type ReviewsWithFlag = z.infer<typeof reviewsSchema>;
 export type Reviews = Omit<ReviewsWithFlag, "isProduct">;
 
-const MODEL = gateway("google/gemini-2.0-flash");
+const MODEL = gateway("google/gemini-3.1-flash-lite");
 
 async function fetchReviewsUncached(productURL: string): Promise<Reviews> {
   const content = await getScrapedContent(productURL);
