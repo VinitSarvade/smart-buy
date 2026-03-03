@@ -2,7 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 
-import { authClient } from "@/lib/auth-client";
+import { authClient, ensureSession } from "@/lib/auth-client";
 
 type Props = {
   children: ReactNode;
@@ -14,7 +14,7 @@ export function AuthProvider({ children }: Props) {
   useEffect(() => {
     if (isPending) return;
     if (!session) {
-      authClient.signIn.anonymous();
+      ensureSession();
     }
   }, [session, isPending]);
 

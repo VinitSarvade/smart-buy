@@ -7,6 +7,7 @@ import type { Features } from "@/features/features/api";
 import type { Overview } from "@/features/overview/api";
 import type { ProsCons } from "@/features/pros-cons/api";
 import type { Reviews } from "@/features/reviews/api";
+import { ensureSession } from "@/lib/auth-client";
 
 import { AnalysisProgress } from "./components/analysis-progress";
 import { ErrorView } from "./components/error-view";
@@ -181,6 +182,8 @@ export function ProductAnalysisClient({ productURL }: Props) {
 
     const fetchData = async () => {
       try {
+        await ensureSession();
+
         const response = await fetch("/api/product/analyze", {
           method: "POST",
           headers: {
