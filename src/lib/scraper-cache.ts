@@ -1,7 +1,6 @@
 "use server";
 
 import { match } from "ts-pattern";
-import { cache } from "react";
 import { unstable_cache } from "next/cache";
 
 import { CACHE_CONFIG } from "@/lib/cache-constants";
@@ -35,8 +34,17 @@ const getScrapedContentPersistent = unstable_cache(
   CACHE_CONFIG.SCRAPED_CONTENT,
 );
 
-// Deduplicates parallel scraping requests for the same URL
-export const getScrapedContent = cache(async (url: string): Promise<string> => {
+const inFlight = new Map<string, Promise<string>>();
+
+// Agents scrape the same URL in parallel. React's cache() does not dedupe in route handlers.
+export async function getScrapedContent(url: string): Promise<string> {
   console.log(`[ScraperCache] Request for: ${url}`);
-  return getScrapedContentPersistent(url);
-});
+  let content = inFlight.get(url);
+  if (!content) {
+    content = getScrapedContentPersistent(url).finally(() =>
+      inFlight.delete(url),
+    );
+    inFlight.set(url, content);
+  }
+  return content;
+}
