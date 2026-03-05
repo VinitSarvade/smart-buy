@@ -14,7 +14,7 @@ export const overviewSchema = z.object({
   overview: z
     .string()
     .describe(
-      "Detailed product description and what makes it unique. Clear recommendation on who this product is best suited for and what makes it standout and what are the caveats of this product. Keep the overview concise and to the point.",
+      "What the product is, what makes it stand out and who it is best suited for. 2-3 short sentences, 50 words maximum.",
     ),
   specifications: z
     .array(
@@ -45,13 +45,10 @@ Your task is to determine if this is an e-commerce product page, then create an 
 CRITICAL: Set isProduct=true ONLY if someone PAYS MONEY for a specific product (has real price like $299, ₹15,999).
 Set isProduct=false for: FREE software, open-source libraries, icon sets, frameworks, documentation, homepages, listings.
 
-OVERVIEW Guidelines (write 4-6 sentences):
-1. Opening: What is this product and its main purpose
-2. Unique Value: What makes it stand out from competitors
-3. Target Audience: Who should buy this (be specific - not just "everyone")
-4. Key Strengths: 2-3 standout features or capabilities
-5. Important Caveats: Any significant limitations or considerations
-6. Keep it informative but concise - focus on decision-relevant information
+OVERVIEW Guidelines (2-3 short sentences, 50 words maximum):
+1. What this product is and what makes it stand out from competitors
+2. Who should buy this (be specific - not just "everyone")
+3. Do NOT list features, strengths or caveats - other sections cover them
 
 SPECIFICATIONS Guidelines:
 - Extract technical and product specifications ONLY (exclude basic info like name, price, brand, category)
@@ -68,14 +65,14 @@ Example specifications:
 - Processor: "Apple A17 Pro chip with 6-core CPU"
 - Storage: "256GB / 512GB / 1TB options"
 - Weight: "221 grams"`,
-    prompt: `Provide a comprehensive product overview and extract all technical specifications:
+    prompt: `Provide a brief product overview and extract all technical specifications:
 
 URL: ${productURL}
 
 Page Content:
 ${content}
 
-First determine if this is a product page. If yes, create a detailed 4-6 sentence overview covering what the product is, what makes it unique, who it's for, key strengths, and caveats. Then extract every available technical specification organized by category.`,
+First determine if this is a product page. If yes, create a 2-3 sentence overview (50 words maximum) covering what the product is, what makes it stand out, and who it's for. Then extract every available technical specification organized by category.`,
   });
 
   if (!result.output.isProduct) {

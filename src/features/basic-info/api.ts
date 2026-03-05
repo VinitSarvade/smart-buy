@@ -11,13 +11,13 @@ export const basicInfoSchema = z.object({
     .describe(
       "true ONLY if this page is selling a product with a REAL MONETARY PRICE (not 'Free', not 'Open Source'). Must be an e-commerce product page where someone pays money to buy something. Examples: laptop for $999, phone for ₹25,000, book for $19.99. false for: free software, open-source libraries, icon sets, documentation, homepages, listings, services, tools, APIs, frameworks",
     ),
-  name: z.string().describe("Name of the product"),
+  name: z.string().describe("Short product name: brand, model and key variant only (e.g. 'Sony WH-1000XM5, Black'), without marketing keywords"),
   price: z
     .string()
     .describe("Price of the product with currency or currency symbol"),
   summary: z
     .string()
-    .describe("A brief summary of the product (2-3 sentences)"),
+    .describe("One-sentence summary of the product, 20 words maximum"),
   category: z.string().describe("Product category (e.g., Electronics, Home)"),
   brand: z.string().optional().describe("Brand name if available"),
 });
@@ -53,9 +53,9 @@ CRITICAL: Is this a PRODUCT DETAIL PAGE (like Amazon/Flipkart product page) wher
   * ANY page without clear "buy this specific item now" functionality
 
 Guidelines when isProduct=true:
-- Extract the exact product name as it appears on the page (official product title)
+- Extract a short product name: brand, model and key variant only (e.g., "Sony WH-1000XM5, Black"). Drop marketing keywords and feature lists from long store titles
 - Include the current price WITH currency symbol (e.g., "$299", "₹24,999", "€149.99")
-- Write a concise 2-3 sentence summary highlighting the product's main purpose and key value proposition
+- Write a one-sentence summary (20 words maximum) of the product's main purpose
 - Identify the correct product category (e.g., "Smartphones", "Laptops", "Kitchen Appliances")
 - Extract the brand name if clearly visible
 - Be precise and factual - don't add information that isn't in the content
