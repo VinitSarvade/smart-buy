@@ -16,6 +16,7 @@ type Message = {
 
 type RequestBody = {
   messages?: Message[];
+  agentId?: string;
 };
 
 export async function POST(req: Request) {
@@ -39,7 +40,14 @@ export async function POST(req: Request) {
     );
   }
 
-  const { messages } = body;
+  const { messages, agentId: onlyAgentId } = body;
+
+  if (onlyAgentId !== undefined && !getAgentIds().includes(onlyAgentId)) {
+    return new Response(JSON.stringify({ error: "Unknown agent" }), {
+      status: 400,
+      headers: jsonHeaders,
+    });
+  }
 
   if (!messages || !Array.isArray(messages) || messages.length === 0) {
     return new Response(
@@ -103,7 +111,12 @@ export async function POST(req: Request) {
 
   console.log(`[Product API] Analyzing product: ${productURL}`);
 
-  const agentPromises = executeAgentsParallel(agentRegistry, productURL);
+  const agentPromises = executeAgentsParallel(
+    onlyAgentId
+      ? { [onlyAgentId]: agentRegistry[onlyAgentId] }
+      : agentRegistry,
+    productURL,
+  );
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
@@ -118,7 +131,6 @@ export async function POST(req: Request) {
         message: "Starting product analysis...",
       });
 
-      const agentIds = getAgentIds();
       const agentNames: Record<string, string> = {
         "basic-info": "Basic Information",
         overview: "Product Overview",
@@ -128,7 +140,7 @@ export async function POST(req: Request) {
       };
 
       await Promise.allSettled(
-        agentIds.map(async (agentId) => {
+        [...agentPromises.keys()].map(async (agentId) => {
           try {
             sendMessage({
               type: "agent-start",

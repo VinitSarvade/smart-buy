@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useReducer } from "react";
+import { useEffect, useReducer, useRef, type Dispatch } from "react";
 
 import type { BasicInfo } from "@/features/basic-info/api";
 import type { Features } from "@/features/features/api";
@@ -168,144 +168,152 @@ type Props = {
   productURL: string;
 };
 
+// With an agentId, reruns only that agent and leaves the rest of the page alone.
+async function streamAnalysis(
+  productURL: string,
+  dispatch: Dispatch<Action>,
+  signal?: AbortSignal,
+  agentId?: string,
+) {
+  try {
+    await ensureSession();
+
+    const response = await fetch("/api/product/analyze", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        messages: [{ role: "user", content: productURL }],
+        agentId,
+      }),
+      signal,
+    });
+
+    if (response.status === 401) {
+      throw new Error("Please sign in to analyze products");
+    }
+
+    if (response.status === 403) {
+      const data = await response.json();
+      if (data.error === "usage_limit_exceeded") {
+        dispatch({
+          type: "SET_USAGE_LIMIT",
+          used: data.used,
+          limit: data.limit,
+        });
+        return;
+      }
+    }
+
+    if (!response.ok) {
+      throw new Error("Failed to start analysis");
+    }
+
+    const reader = response.body?.getReader();
+    const decoder = new TextDecoder();
+
+    if (!reader) {
+      throw new Error("No reader available");
+    }
+
+    let buffer = "";
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+
+        buffer = lines.pop() || "";
+
+        for (const line of lines) {
+          if (line.startsWith("data: ")) {
+            try {
+              const data = JSON.parse(line.slice(6));
+
+              if (data.type === "agent-start") {
+                dispatch({ type: "AGENT_START", agentId: data.agentId });
+              }
+
+              if (
+                data.type &&
+                data.type !== "status" &&
+                data.type !== "complete" &&
+                data.type !== "error" &&
+                data.type !== "agent-start"
+              ) {
+                dispatch({
+                  type: "AGENT_COMPLETE",
+                  agentId: data.type,
+                  data: data.data,
+                });
+              }
+
+              if (data.type === "error") {
+                console.error(`Agent ${data.agentId} failed:`, data.error);
+
+                if (!agentId && data.error?.includes("No product found")) {
+                  dispatch({
+                    type: "SET_ERROR",
+                    message:
+                      "No product found on this page. Please check the URL and try again.",
+                  });
+                  reader.cancel();
+                  return;
+                }
+
+                dispatch({
+                  type: "AGENT_ERROR",
+                  agentId: data.agentId,
+                  error: data.error || "Unknown error",
+                });
+              }
+
+              if (!agentId && data.type === "complete") {
+                dispatch({ type: "START_CLOSING" });
+              }
+            } catch (err) {
+              console.warn("Failed to parse SSE message:", line, err);
+            }
+          }
+        }
+      }
+    } finally {
+      reader.releaseLock();
+    }
+  } catch (err) {
+    if (err instanceof Error && err.name === "AbortError") {
+      return;
+    }
+    console.error("Analysis failed:", err);
+    const message = err instanceof Error ? err.message : "Analysis failed";
+    dispatch(
+      agentId
+        ? { type: "AGENT_ERROR", agentId, error: message }
+        : { type: "SET_ERROR", message },
+    );
+  }
+}
+
 export function ProductAnalysisClient({ productURL }: Props) {
   const [state, dispatch] = useReducer(reducer, initialState);
+  const abortRef = useRef<AbortController>(null);
 
   const retryAgent = (agentId: string) => {
     dispatch({ type: "RETRY_AGENT", agentId });
+    streamAnalysis(productURL, dispatch, abortRef.current?.signal, agentId);
   };
 
   useEffect(() => {
     const abortController = new AbortController();
+    abortRef.current = abortController;
 
     dispatch({ type: "START_ANALYSIS" });
 
-    const fetchData = async () => {
-      try {
-        await ensureSession();
-
-        const response = await fetch("/api/product/analyze", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            messages: [{ role: "user", content: productURL }],
-          }),
-          signal: abortController.signal,
-        });
-
-        if (response.status === 401) {
-          dispatch({
-            type: "SET_ERROR",
-            message: "Please sign in to analyze products",
-          });
-          return;
-        }
-
-        if (response.status === 403) {
-          const data = await response.json();
-          if (data.error === "usage_limit_exceeded") {
-            dispatch({
-              type: "SET_USAGE_LIMIT",
-              used: data.used,
-              limit: data.limit,
-            });
-            return;
-          }
-        }
-
-        if (!response.ok) {
-          throw new Error("Failed to start analysis");
-        }
-
-        const reader = response.body?.getReader();
-        const decoder = new TextDecoder();
-
-        if (!reader) {
-          throw new Error("No reader available");
-        }
-
-        let buffer = "";
-
-        try {
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-
-            buffer += decoder.decode(value, { stream: true });
-            const lines = buffer.split("\n");
-
-            buffer = lines.pop() || "";
-
-            for (const line of lines) {
-              if (line.startsWith("data: ")) {
-                try {
-                  const data = JSON.parse(line.slice(6));
-
-                  if (data.type === "agent-start") {
-                    dispatch({ type: "AGENT_START", agentId: data.agentId });
-                  }
-
-                  if (
-                    data.type &&
-                    data.type !== "status" &&
-                    data.type !== "complete" &&
-                    data.type !== "error" &&
-                    data.type !== "agent-start"
-                  ) {
-                    dispatch({
-                      type: "AGENT_COMPLETE",
-                      agentId: data.type,
-                      data: data.data,
-                    });
-                  }
-
-                  if (data.type === "error") {
-                    console.error(`Agent ${data.agentId} failed:`, data.error);
-
-                    if (data.error?.includes("No product found")) {
-                      dispatch({
-                        type: "SET_ERROR",
-                        message:
-                          "No product found on this page. Please check the URL and try again.",
-                      });
-                      reader.cancel();
-                      return;
-                    }
-
-                    dispatch({
-                      type: "AGENT_ERROR",
-                      agentId: data.agentId,
-                      error: data.error || "Unknown error",
-                    });
-                  }
-
-                  if (data.type === "complete") {
-                    dispatch({ type: "START_CLOSING" });
-                  }
-                } catch (err) {
-                  console.warn("Failed to parse SSE message:", line, err);
-                }
-              }
-            }
-          }
-        } finally {
-          reader.releaseLock();
-        }
-      } catch (err) {
-        if (err instanceof Error && err.name === "AbortError") {
-          return;
-        }
-        console.error("Analysis failed:", err);
-        dispatch({
-          type: "SET_ERROR",
-          message: err instanceof Error ? err.message : "Analysis failed",
-        });
-      }
-    };
-
-    fetchData();
+    streamAnalysis(productURL, dispatch, abortController.signal);
 
     return () => {
       abortController.abort();
