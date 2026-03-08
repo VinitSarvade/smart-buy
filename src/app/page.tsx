@@ -24,7 +24,7 @@ export default function Home() {
                 Lightning Fast
               </h3>
               <p className="text-sm text-gray-600 dark:text-gray-400">
-                Parallel AI analysis streams results as they're ready
+                Parallel AI analysis streams results as they&apos;re ready
               </p>
             </div>
             <div className="space-y-2">

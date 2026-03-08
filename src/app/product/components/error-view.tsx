@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export function ErrorView({ message }: { message: string }) {
   return (
     <div className="flex flex-col items-center justify-center py-24 space-y-6 text-center">
@@ -24,12 +26,12 @@ export function ErrorView({ message }: { message: string }) {
           {message}
         </p>
       </div>
-      <a
+      <Link
         href="/"
         className="inline-block px-6 py-2.5 rounded-lg bg-linear-to-r from-violet-600 to-fuchsia-600 text-white font-medium hover:from-violet-700 hover:to-fuchsia-700 transition-all"
       >
         Try Another Product
-      </a>
+      </Link>
     </div>
   );
 }
